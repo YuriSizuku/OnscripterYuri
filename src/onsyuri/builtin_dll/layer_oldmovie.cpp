@@ -32,7 +32,12 @@
 #define MAX_DUST_COUNT    10
 #define MAX_SCRATCH_COUNT  6
 
+#ifdef ONS_EMBED
+extern ONScripter *ons_embed_current; // the game running now (EmbedHost.cpp)
+#define ons (*ons_embed_current)
+#else
 extern ONScripter ons;
+#endif
 
 static int scratch_count;    // Number of scratches visible.
 

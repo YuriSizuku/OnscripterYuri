@@ -228,6 +228,29 @@ void ONScripter::drawChar( char* text, FontInfo *info, bool flush_flag, bool loo
         SDL_Color color = {info->color[0], info->color[1], info->color[2]};
         SDL_Rect dst_rect;
         drawGlyph( surface, info, color, text2, xy, cache_info, clip, dst_rect );
+#ifdef ONS_EMBED
+        if ( cache_info == &text_info && system_menu_mode == SYSTEM_NULL ){
+            // One character (a two-byte one, or a one-byte one of a pair).
+            char one[5] = {0, 0, 0, 0, 0};
+            unsigned short unicode = 0;
+            if (coding2utf16->force_utf8) {
+                const char *p = text2;
+                unicode = coding2utf16->convUTF8ToUTF16(&p);
+            }
+            else if (IS_TWO_BYTE(text2[0])) {
+                unicode = coding2utf16->conv2UTF16( ((unsigned char)text2[0] << 8) | (unsigned char)text2[1] );
+            }
+            else if ((text2[0] & 0xe0) == 0xa0 || (text2[0] & 0xe0) == 0xc0) unicode = (unsigned char)text2[0] - 0xa0 + 0xff60;
+            else unicode = (unsigned char)text2[0];
+            if (unicode < 0x80) one[0] = (char)unicode;
+            else if (unicode < 0x800) { one[0] = 0xc0 | (unicode >> 6); one[1] = 0x80 | (unicode & 0x3f); }
+            else { one[0] = 0xe0 | (unicode >> 12); one[1] = 0x80 | ((unicode >> 6) & 0x3f); one[2] = 0x80 | (unicode & 0x3f); }
+            const bool wide = IS_TWO_BYTE(text[0]) || coding2utf16->force_utf8;
+            const int w = info->font_size_xy[0] * (wide ? 2 : 1) / 2 * screen_ratio1 / screen_ratio2;
+            const int h = info->font_size_xy[1] * screen_ratio1 / screen_ratio2;
+            ons_embed_text_glyph( one, xy[0], xy[1], wide ? info->font_size_xy[0] * screen_ratio1 / screen_ratio2 : w, h );
+        }
+#endif
 
         if ( surface == accumulation_surface &&
              !flush_flag &&
@@ -381,6 +404,9 @@ void ONScripter::drawString( const char *str, uchar3 color, FontInfo *info, bool
 void ONScripter::restoreTextBuffer(SDL_Surface *surface)
 {
     text_info.fill( 0, 0, 0, 0 );
+#ifdef ONS_EMBED
+    ons_embed_text_clear();
+#endif
 
     char out_text[5] = { '\0','\0','\0', '\0', '\0' };
     FontInfo f_info = sentence_font;

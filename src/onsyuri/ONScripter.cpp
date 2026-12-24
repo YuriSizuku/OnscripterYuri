@@ -71,6 +71,9 @@ inline void alignAspectRatio(const int &sw, const int &sh, int &dw, int &dh) {
 }
 
 void ONScripter::calcRenderRect() {
+#ifdef ONS_EMBED
+    return;
+#endif
     int width, height;
     SDL_GetRendererOutputSize(renderer, &width, &height);
     device_width = width;
@@ -116,6 +119,9 @@ void ONScripter::calcRenderRect() {
 }
 
 void ONScripter::setCaption(const char *title, const char *iconstr) {
+#ifdef ONS_EMBED
+    return;
+#endif
     SDL_SetWindowTitle(window, title);
 }
 
@@ -130,6 +136,43 @@ void ONScripter::setDebugLevel(int debug) {
 
 void ONScripter::initSDL()
 {
+#ifdef ONS_EMBED
+    SDL_SetMainReady();
+    if ( SDL_Init( SDL_INIT_TIMER | SDL_INIT_EVENTS ) < 0 ){
+        utils::printError("Couldn't initialize SDL: %s\n", SDL_GetError());
+        exit(-1);
+    }
+    if ( SDL_InitSubSystem( SDL_INIT_AUDIO ) < 0 )
+        utils::printError("Couldn't initialize SDL audio: %s\n", SDL_GetError());
+    if ( TTF_Init() < 0 ){
+        utils::printError("can't initialize SDL TTF\n");
+        exit(-1);
+    }
+    screen_bpp = 32;
+    screen_ratio1 = screen_ratio2 = 1;
+    screen_width  = script_h.screen_width;
+    screen_height = script_h.screen_height;
+    device_width = screen_device_width = screen_width;
+    device_height = screen_device_height = screen_height;
+    screen_scale_ratio1 = screen_scale_ratio2 = 1;
+    render_view_rect.x = render_view_rect.y = 0;
+    render_view_rect.w = screen_width;
+    render_view_rect.h = screen_height;
+    // RGBA in memory, as the host wants it.
+    texture_format = SDL_PIXELFORMAT_ABGR8888;
+    max_texture_width = max_texture_height = 4096;
+    underline_value = script_h.screen_height;
+    dirty_rect.setDimension(screen_width, screen_height);
+    screen_rect.x = screen_rect.y = 0;
+    screen_rect.w = screen_width;
+    screen_rect.h = screen_height;
+    coding2utf16->init();
+    wm_title_string = new char[ strlen(DEFAULT_WM_TITLE) + 1 ];
+    memcpy( wm_title_string, DEFAULT_WM_TITLE, strlen(DEFAULT_WM_TITLE) + 1 );
+    wm_icon_string = new char[ strlen(DEFAULT_WM_ICON) + 1 ];
+    memcpy( wm_icon_string, DEFAULT_WM_TITLE, strlen(DEFAULT_WM_ICON) + 1 );
+    return;
+#endif
     /* ---------------------------------------- */
     /* Initialize SDL */
 
@@ -550,7 +593,9 @@ int ONScripter::init()
     screenshot_w = screen_width;
     screenshot_h = screen_height;
 
+#ifndef ONS_EMBED
     texture = SDL_CreateTexture(renderer, texture_format, SDL_TEXTUREACCESS_STATIC, accumulation_surface->w, accumulation_surface->h); 
+#endif
 
     effect_tmp = 0;
     tmp_image_buf = NULL;
@@ -860,6 +905,11 @@ void ONScripter::flushDirect( SDL_Rect &rect, int refresh_mode )
     --dst_rect.x; --dst_rect.y; dst_rect.w += 2; dst_rect.h += 2;
     if (AnimationInfo::doClipping(&dst_rect, &screen_rect) || (dst_rect.w == 2 && dst_rect.h == 2)) return;
     refreshSurface(accumulation_surface, &rect, refresh_mode);
+#ifdef ONS_EMBED
+    screen_dirty_flag = false;
+    ons_embed_present(accumulation_surface, (display_mode & DISPLAY_MODE_TEXT) && system_menu_mode == SYSTEM_NULL);
+    return;
+#endif
     SDL_LockSurface(accumulation_surface);
     int offset = accumulation_surface->pitch * rect.y + rect.x * sizeof(ONSBuf);
     if (offset >= 0) // need to check for update texture
@@ -1033,6 +1083,9 @@ void ONScripter::mouseOverCheck( int x, int y )
 }
 
 void ONScripter::warpMouse(int x, int y) {
+#ifdef ONS_EMBED
+    return;
+#endif
     SDL_WarpMouseInWindow(NULL, x, y);
 }
 
@@ -1200,8 +1253,13 @@ void ONScripter::refreshMouseOverButton()
     current_over_button = -1;
     shift_over_button = -1;
     current_button_link = root_button_link.next;
+#ifdef ONS_EMBED
+    ons_embed_mouse( &mx, &my );
+    if (false) {
+#else
     SDL_GetMouseState( &mx, &my );
     if (!(SDL_GetWindowFlags(window) & SDL_WINDOW_MOUSE_FOCUS)) {
+#endif
         mx = screen_device_width;
         my = screen_device_height;
     }
@@ -1252,6 +1310,9 @@ void ONScripter::clearCurrentPage()
     internal_saveon_flag = true;
 
     text_info.fill( 0, 0, 0, 0 );
+#ifdef ONS_EMBED
+    ons_embed_text_clear();
+#endif
     cached_page = current_page;
 }
 
@@ -1550,8 +1611,14 @@ void ONScripter::quit()
     SDL_FreeSurface(effect_src_surface);
     SDL_FreeSurface(effect_dst_surface);
     SDL_FreeSurface(effect_tmp_surface);
+#ifndef ONS_EMBED
     SDL_DestroyTexture(texture);
     SDL_DestroyRenderer(renderer);
+#endif
+#ifdef ONS_EMBED
+    Mix_CloseAudio();
+    TTF_Quit();
+#endif
     SDL_Quit();
 }
 
