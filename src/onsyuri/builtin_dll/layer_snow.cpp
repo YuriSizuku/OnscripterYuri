@@ -34,7 +34,12 @@
 #include <SDL2/SDL_image.h>
 #endif
 
+#ifdef ONS_EMBED
+extern ONScripter *ons_embed_current; // the game running now (EmbedHost.cpp)
+#define ons (*ons_embed_current)
+#else
 extern ONScripter ons;
+#endif
 
 static const float FURU_RATE_COEF = 0.2;
 static float *base_disp_table = NULL;
