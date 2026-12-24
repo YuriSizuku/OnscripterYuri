@@ -1298,7 +1298,11 @@ int ONScripter::ofscopyCommand()
 {
     SDL_Surface *tmp_surface = AnimationInfo::alloc32bitSurface(render_view_rect.w, render_view_rect.h, texture_format);
     SDL_LockSurface(tmp_surface);
+#ifdef ONS_EMBED
+    SDL_ConvertPixels(render_view_rect.w, render_view_rect.h, accumulation_surface->format->format, accumulation_surface->pixels, accumulation_surface->pitch, tmp_surface->format->format, tmp_surface->pixels, tmp_surface->pitch);
+#else
     SDL_RenderReadPixels(renderer, &render_view_rect, tmp_surface->format->format, tmp_surface->pixels, tmp_surface->pitch);
+#endif
     SDL_UnlockSurface(tmp_surface);
     resizeSurface( tmp_surface, accumulation_surface );
     SDL_FreeSurface(tmp_surface);
@@ -3728,7 +3732,7 @@ int ONScripter::bltCommand()
         }
 #endif
         
-#if defined(ANDROID) // dirty fix for android flash problem 
+#if defined(ANDROID) || defined(ONS_EMBED) // dirty fix for android flash problem 
         SDL_BlitScaled(btndef_info.image_surface, &src_rect, bg_info.image_surface, &dst_rect);
         flushDirect(dst_rect, REFRESH_NORMAL_MODE);
 #else

@@ -52,10 +52,20 @@ static BOOL MByteToWChar(LPCSTR lpcszStr, LPWSTR lpwszStr, DWORD dwSize)
 extern std::string g_stdoutpath;
 extern std::string g_stderrpath;
 
+#ifdef ONS_EMBED
+// The host's log (EmbedHost.cpp).
+void ons_embed_log(bool error, const char *format, va_list ap);
+#endif
+
 namespace utils{
 	inline void printInfo(const char *format, ...){
 		va_list ap;
 		va_start(ap, format);
+#ifdef ONS_EMBED
+		ons_embed_log(false, format, ap);
+		va_end(ap);
+		return;
+#endif
 #ifdef USE_FILELOG
 		static int isfirst = 1;
 		FILE *fp = NULL;
@@ -91,6 +101,11 @@ namespace utils{
 	inline void printError(const char *format, ...){
 		va_list ap;
 		va_start(ap, format);
+#ifdef ONS_EMBED
+		ons_embed_log(true, format, ap);
+		va_end(ap);
+		return;
+#endif
 #ifdef USE_FILELOG
 		static int isfirst = 1;
 		FILE *fp = NULL;
