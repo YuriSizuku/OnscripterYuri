@@ -2697,7 +2697,10 @@ int ONScripter::gameCommand()
     loadCursor( 1, NULL, 0, 0 );
 
 #ifdef USE_LUA
+    // As NScripter: the init script may still define things (numalias…).
+    current_mode = DEFINE_MODE;
     lua_handler.loadInitScript();
+    current_mode = NORMAL_MODE;
     if (lua_handler.isCallbackEnabled(LUAHandler::LUA_RESET)){
         if (lua_handler.callFunction(true, "reset"))
             errorAndExit( lua_handler.error_str );
