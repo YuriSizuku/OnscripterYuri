@@ -185,6 +185,9 @@ void ONScripter::executeSystemMenu()
                   SOUND_CHUNK, false, MIX_WAVE_CHANNEL);
 
     text_info.fill( 0, 0, 0, 0 );
+#ifdef ONS_EMBED
+    ons_embed_text_clear();
+#endif
     flush( refreshMode() );
 
     menu_font.num_xy[0] = rmenu_link_width;
@@ -295,6 +298,9 @@ bool ONScripter::executeSystemLoad()
     current_font = &menu_font;
 
     text_info.fill( 0, 0, 0, 0 );
+#ifdef ONS_EMBED
+    ons_embed_text_clear();
+#endif
         
     menu_font.num_xy[0] = (strlen(save_item_name)+1)/2+2+13;
     menu_font.num_xy[1] = num_save_file+2;
@@ -404,6 +410,9 @@ void ONScripter::executeSystemSave()
     current_font = &menu_font;
 
     text_info.fill( 0, 0, 0, 0 );
+#ifdef ONS_EMBED
+    ons_embed_text_clear();
+#endif
 
     menu_font.num_xy[0] = (strlen(save_item_name)+1)/2+2+13;
     menu_font.num_xy[1] = num_save_file+2;
@@ -474,6 +483,9 @@ bool ONScripter::executeSystemYesNo( int caller, int file_no )
     current_font = &menu_font;
 
     text_info.fill( 0, 0, 0, 0 );
+#ifdef ONS_EMBED
+    ons_embed_text_clear();
+#endif
     dirty_rect.fill( screen_width, screen_height );
 
     char name[64] = {'\0'};

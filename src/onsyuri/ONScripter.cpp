@@ -1310,6 +1310,9 @@ void ONScripter::clearCurrentPage()
     internal_saveon_flag = true;
 
     text_info.fill( 0, 0, 0, 0 );
+#ifdef ONS_EMBED
+    ons_embed_text_clear();
+#endif
     cached_page = current_page;
 }
 
